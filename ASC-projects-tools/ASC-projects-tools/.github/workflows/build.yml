@@ -1,0 +1,23 @@
+name: build and test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build, and compare with the published page
+        run: python3 build.py --check
+      - name: Calculation tests
+        run: |
+          for f in tests/*.test.js; do echo "== $f"; node "$f" > out.txt 2>&1 || { tail -40 out.txt; exit 1; }; tail -1 out.txt; done
+      - name: Comparison with published values
+        run: node validation/validate.test.js

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B3F7A">
+<meta name="description" content="Guided selection of tanks, mixers, reactors, pumps, pipes and instruments. English and Arabic, works without internet">
+<meta name="build" content="{{HASH}}">
+<title>Projects Dep. Selection Tool</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B3F7A'/%3E%3Cpath d='M9 7v14l7 5 7-5V7M16 4v15M11 19h10' stroke='white' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Selection Tool">
+<meta name="mobile-web-app-capable" content="yes">
+<script>if(/^http/.test(location.protocol)){var l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l);}</script>
+<style>{{CSS}}</style>
+<style>#logo{object-fit:contain;max-width:200px}@media(max-width:860px){#logo{max-width:92px}}.brand p{max-width:230px;overflow:hidden;text-overflow:ellipsis}@media(min-width:861px) and (max-width:1240px){#saved{display:none}.proj{overflow:hidden;margin-inline-start:0;min-width:70px}.proj input{min-width:0}#logo{max-width:92px}.brand p{max-width:180px}.tools{gap:1px}.tools button{padding:0 6px;min-width:32px}#top{gap:10px}}@media(min-width:861px) and (max-width:1040px){.brand h1{font-size:14px}#top{gap:7px;padding:0 8px}.tools{gap:0}.tools button{padding:0 4px;min-width:30px}.tools .upds{padding:0 7px}#logo{max-width:64px}.tools [data-act=undo],.tools [data-act=redo],.tools [data-act=theme]{display:none}}input.num{direction:ltr;text-align:start}html[dir=rtl] .f input.num{text-align:right}.tools .upds{background:#FFD866;color:#1B2A3A;font-weight:650;font-size:12.5px;padding:0 10px}.tools .upds:hover{background:#FFE391}.tools .nos,.tools .nos:hover{background:#B3261E;color:#fff}.opt2{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}</style>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('asc_v4_theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}</script>
+</head>
+<body data-view="start">
+<a class="skip" href="#main" id="skip">Skip to results</a>
+<header id="top">
+  <img id="logo" src="{{LOGO}}" alt="">
+  <div class="brand"><h1 data-t="Projects Dep. Selection Tool">Projects Dep. Selection Tool</h1><p><span id="bsub" dir="auto" data-t="Developed by Mohamed Raafat">Developed by Mohamed Raafat</span></p></div>
+  <div class="proj"><label for="pname" class="vh" data-t="Project name">Project name</label><input id="pname" maxlength="80" autocomplete="off" spellcheck="false"><span id="saved" role="status"></span></div>
+  <div class="seg" id="modes" role="group" aria-label="Mode"></div>
+  <div class="tools" id="tools"></div>
+</header>
+<section id="strip" aria-label="Key results"></section>
+<div id="shell">
+  <nav id="nav" aria-label="Sections"></nav>
+  <aside id="panel" aria-label="Design inputs"></aside>
+  <main id="main" tabindex="-1"></main>
+</div>
+<nav id="bnav" aria-label="Main sections"></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+<div id="print-root" aria-hidden="true"></div>
+<noscript><p style="padding:24px">This tool needs JavaScript. If you opened it inside WhatsApp, Gmail or Drive, download the file and open it in Chrome, Edge or Safari.</p></noscript>
+<script>{{JS}}</script>
+</body>
+</html>

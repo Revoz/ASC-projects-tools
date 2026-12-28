@@ -1,0 +1,3 @@
+const A=require('./load5.js'),E=A.engine,M=A.model;
+globalThis.mk=(kind,inp={},o={})=>{const S={name:'t',kind,input:{...JSON.parse(JSON.stringify(E.defaults)),ov:{D:null,nImp:null,rpm:null,dShaft:null,C:null,spacing:null,tShell:null}},pump:{service:'dispatch',Q:null,H:null,shear:'no',z:null,temp:null},...M.blank()};S.input.kind=kind;if(kind==='storage')S.input.impeller='none';
+Object.assign(S.input,inp);for(const k in inp)S.seen['input.'+k]=1;for(const g in o)Object.assign(S[g]=S[g]||{},o[g]);if(o.mat){M.setMat(S,o.mat);S.seen.mat=true}M.follow(S);const R0=E.design(S.input);if(!R0.ok)return{S,err:R0.errors||R0};const X=M.derive(S,R0,E.design);return{S,X}};
