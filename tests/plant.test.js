@@ -1,0 +1,43 @@
+// node tests/plant.test.js   Sources of the worked examples: docs/plant-basis.md
+const A=require('assert');require('../src/engine.js');require('../src/standards.js');const P=require('../src/plant.js'),{run,colebrook,swamee,consistency,wallCalc,nusselt}=P._int;
+let n=0;const t=(m,f)=>{f();n++;console.log('ok  '+m);},near=(a,b,tol=.01)=>A(Math.abs(a-b)<=tol*Math.abs(b)+1e-12,`got ${a}, expected ${b}`);
+t('ERAU example 3: laminar oil, 648 kPa',()=>{const r=run({Q:.00644*3600,ID:60,rho:888,K:.8,L:40});near(r.dp*100,648,.01);near(r.Re,151.8,.01);A.equal(r.regime,'laminar');});
+t('ERAU example 9: turbulent water, 34.16 kPa',()=>{const r=run({Q:270,ID:150,rho:1000,K:.001,L:30,eps:.12});near(r.dp*100,34.16,.03);near(r.Re,6.36e5,.01);});
+t('Netzsch shampoo: power law, 212 kPa, 787 1/s',()=>{const r=run({Q:1.8,ID:25,rho:1000,K:48.7,n:.1506,L:10});near(r.gw,787.7,.005);near(r.dp*100,212,.01);});
+t('Metzner-Reed route equals direct laminar equation',()=>{const Q=5/3600,D=.05,N=.6,K=4,r=run({Q:5,ID:50,rho:1030,K,n:N,L:12});near(r.dp*1e5,K*48/D*Math.pow((3*N+1)/(4*N)*32*Q/(Math.PI*D**3),N),1e-9);});
+t('Colebrook against Swamee-Jain',()=>{for(const R of[5e3,1e5,1e7])for(const e of[1e-5,1e-3])near(colebrook(R,e),swamee(R,e),.035);});
+t('turbulent shear-thinning is on the safe side of the Dodge-Metzner fit (BYU)',()=>{for(const m of[.4,.7,.9])for(const R of[5e3,2e4,9e4]){const a=(42*m**1.4*(m**1.4+2)+.033)/(m**1.4+.211),b=Math.pow(1+413.6*m,-.23);A(colebrook(R,0)>=.97*Math.pow(a*R,-b),m+' '+R);}});
+t('2-K by hand: one bend, Re 100, ID 50',()=>{const v=.1,r=run({Q:v*Math.PI/4*.0025*3600,ID:50,rho:1000,K:.05,fit:{elbow90:1}});near(r.Re,100,1e-6);near(r.Ks,8+.2*(1+25.4/50),1e-9);});
+t('B31.3 published example, inverted',()=>{const w=wallCalc({P:106.22,OD:114.3,S:138,Ej:1,c:1});near(w.t,4.2675,.001);near(w.tReq,6.02,.001);});
+t('viscosity factors against Campbell figures at B 3 and 7',()=>{const at=B=>{let lo=1,hi=3000;for(let i=0;i<80;i++){const m=(lo+hi)/2;P.visc(50,30,m,2900).B<B?lo=m:hi=m;}return P.visc(50,30,lo,2900);};const a=at(3),b=at(7);A(a.CQ>.97&&a.CQ<1);near(1-a.Ce,.12,.03);near(1-b.CQ,.10,.1);A(1-b.Ce>.30&&1-b.Ce<.36);});
+t('viscous duty returns to the wanted duty',()=>{const d=P.viscDuty(40,25,200,2900);near(d.Qw*d.CQ,40,1e-6);near(d.Hw*d.CH,25,1e-6);A(d.Qw>40);});
+t('steam table values',()=>{const s=P.steam(2.6);near(s.T,140,.003);near(s.hfg,2145,.003);A(!P.steam(20).ok);});
+t('LABSA by hand: 3000 + 305.9 mol, 190.5 MJ, 132 kg NaOH',()=>{const r=P.neutralise({mass:1000});near(r.neutral_MJ,(3000+305.87)*.05762,.001);near(r.naohKg,132.2,.002);near(r.causticKg,264.5,.002);});
+t('Nusselt by hand',()=>{near(nusselt('rushton',1e5,8,1).Nu,.54*Math.pow(1e5,2/3)*2,1e-9);near(nusselt('ribbon',100,1,1).Nu,.45*Math.pow(100,.598),1e-9);A(!nusselt('pbt',50,100,1).valid);});
+t('Nusselt never falls when Re rises',()=>{for(const k of['anchor','ribbon']){let p=0;for(let R=.1;R<4e4;R*=1.05){const v=nusselt(k,R,1000,1).Nu;A(v>=p*.9999,k+R);p=v;}}});
+const H={V:20,T:2.7,D:1.1,N:1.5,impeller:'pbt',mu:50};
+t('heat: U sum and batch time by hand, steam',()=>{const h=P.heat({...H,rheo:'newton',T1:25,T2:60,pSteam:1});near(1/h.U,1/h.hi+.00035+.004/15+1/h.ho,1e-6);near(h.time*3600,1030*20*3900/(h.U*h.A)*Math.log((h.Tm_in-25)/(h.Tm_in-60)),1e-6);});
+t('heat: cooling limit is reported, not a number',()=>{const h=P.heat({...H,service:'cool',Tm_in:30,T1:60,T2:28});A.equal(h.time,null);A(h.warnings.some(w=>w.level==='crit'));});
+t('heat: water energy balance at start',()=>{const h=P.heat({...H,service:'cool',Tm_in:25,Tm_out:33,T1:60,T2:35});near(h.mediumFlow*1000/3600*4186*(h.Tm_out-25)/1000,h.Q,1e-6);near(h.Tm_out,33,.001);});
+t('reactor: margin and stop signs',()=>{const r=P.reactor({m:5000,cp:4000,Qtot:1500,T:50,doseH:1,G:5000,Tc:25});near(r.dTad,75,1e-9);near(r.Qr,416.7,.001);A(r.margin<1&&r.stop&&r.Tad>100);A(P.reactor({labsa:{mass:300},m:5000,T:30,doseH:2,G:5000,Tc:25}).ok);});
+t('CIP pipe is 1.5 m/s or more, and warns when wrong',()=>{const c=P.pipe({Q:12,service:'cip',hygienic:true});A(c.pick.v>=1.5);A(P.pipe({Q:3,service:'cip',DN:100,hygienic:true}).warnings.some(w=>w.level==='crit'));});
+t('system: head and NPSH by hand',()=>{const s=P.system({Q:10,levelMin:1,destZ:5,temp:25});near(s.TDH,4+s.hs+s.hd,1e-9);near(s.npsha,(101.3-3.169)/9.81+1-s.hs,.002);});
+t('pump guide: thin, thick, and relief protection',()=>{A.equal(P.pumpGuide({Q:20,H:20,mu:1}).key,'centrifugal');const g=P.pumpGuide({Q:10,H:30,mu:8000});A.equal(g.key,'lobe');A(g.reliefSet>3&&g.warnings.some(w=>/relief valve/.test(w.fix)));A.equal(g.engine.family,'lobe');A(P.pumpGuide({Q:20,H:20,mu:1}).alternatives.every(a=>a.whyNot));});
+const I=(m,ctx)=>P.instrument({measure:m,ctx});
+t('instruments: real mistakes are stopped',()=>{
+ for(const chem of['fragrance oil','IPA','LAB'])A.equal(I('flow',{chem}).pick.id,'cor',chem);A.notEqual(I('flow',{chem:'RO water'}).pick.id,'mag');A.equal(I('flow',{cond:5000}).pick.id,'mag');
+ A.equal(I('flow',{fluid:'steam',mu:.013}).pick.id,'vor');A(/Reynolds/.test(I('flow',{cond:5000,mu:15,Re:900}).alternatives.find(a=>a.id==='vor').whyNot));
+ const f=I('level',{foaming:true,agit:true});A.equal(f.pick.id,'hydro');A(!f.alternatives.find(a=>a.id==='radar80').possible&&!f.alternatives.find(a=>a.id==='gwr').possible);
+ A(/two sensors/i.test(I('level',{foaming:true,press:'closed'}).pick.install.join()));A.equal(I('levelSwitch',{mu:30000}).pick.id,'adm');A.equal(I('levelSwitch',{mu:100}).pick.id,'fork');
+ A.equal(I('temperature',{impeller:'anchor'}).pick.id,'ptf');A.equal(I('weight',{support:'slab'}).pick.id,'mass');A(I('level',{chem:'ethanol'}).warnings.some(w=>/zone/i.test(w.msg)));A(I('pressure',{zone:1}).pick.install.some(x=>/Gb/.test(x)));
+ A.equal(I('conductivity',{chem:'RO water'}).pick.id,'con');A(!I('vibration',{kind:'storage'}).ok);});
+t('instrument set: storage tank has no agitator items',()=>{const s=P.instrumentSet({kind:'storage',H:4}),j=JSON.stringify(s.instruments)+JSON.stringify(s.interlocks.map(r=>r.cause+r.effects));A(!/ST-10/.test(j)&&!/Stop agitator/.test(j));const e=APP.engine.design({foaming:true});A(P.instrumentSet({R:e}).interlocks.every(r=>r.why&&r.cells.length===8));});
+t('vent: hand value and stops',()=>{const v=P.ventGuide({V:30,fill:20,drain:20});near(v.steps[0].value,20+6.5*Math.pow(30,.7),1e-9);A(P.ventGuide({V:30,reaction:true}).warnings.some(w=>/STOP/.test(w.msg)));A(P.ventGuide({V:30,hotCIP:true}).DN>v.DN);});
+t('valves',()=>{A.equal(P.valve({chem:'HCl'}).key,'lined');A.equal(P.valve({service:'steam'}).key,'globe');A(P.valve({chem:'hypochlorite'}).warnings.length);});
+t('bad input gives ok:false',()=>{A(!P.pipe({}).ok&&!P.system({Q:-1}).ok&&!P.pumpGuide({Q:5}).ok&&!P.heat({}).ok&&!P.instrument({measure:'x'}).ok&&!P.neutralise({mass:-1}).ok&&!P.ventGuide({}).ok&&!P.pipe({Q:5,DN:55}).ok);});
+t('random inputs: finite, loss rises with flow and falls with size',()=>{let s=7;const R=()=>(s=(s*16807)%2147483647)/2147483647,u=(a,b)=>a*Math.pow(b/a,R());
+ for(let i=0;i<1500;i++){const c={ID:u(15,300),rho:u(700,1500),K:u(.001,100),n:.2+.8*R(),L:u(1,300),fit:{elbow90:3,check:1}};let p=0;for(let q=.01;q<500;q*=1.6){const d=run({...c,Q:q}).dp;A(isFinite(d)&&d>p);p=d;}
+  const o=P.pipe({Q:u(.1,200),mu:u(.5,1e5),rheo:R()<.5?'shear':'newton',nIdx:.3+.6*R(),hygienic:R()<.5,L:u(1,200),service:['suction','discharge','cip','gravity'][i%4],dz:-2});A(o.ok);for(let k=1;k<o.options.length;k++)A(o.options[k].dp<=o.options[k-1].dp);
+  const h=P.heat({V:u(1,50),T:u(1,4),D:.5,N:u(.2,5),mu:u(1,1e5),impeller:['pbt','anchor','ribbon','hydrofoil','none'][i%5],T1:20,T2:50});A(h.ok&&h.U>0&&isFinite(h.U)&&(h.time>0));
+  const g=P.pumpGuide({Q:u(.05,200),H:u(2,80),mu:u(1,1e5)});A(g.ok&&g.engine.ok&&isFinite(g.engine.shaft)&&(g.key==='centrifugal')===(g.engine.family==='centrifugal'),JSON.stringify([g.key,g.engine.family]));}});
+console.log(n+' tests passed');
